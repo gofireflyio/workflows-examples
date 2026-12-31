@@ -61,15 +61,12 @@ stages:
         AWS_SECRET_ACCESS_KEY: $(AWS.SecretAccessKey)
       displayName: Terraform Plan
       workingDirectory: $(System.DefaultWorkingDirectory)/aws-stag
-    - script: echo "##vso[task.setvariable variable=planFailed]true"
-      displayName: Terraform Plan Status Check
-      condition: failed()
     - task: DockerInstaller@0
       inputs:
         dockerVersion: 26.0.0
         releaseType: stable
       displayName: Install Docker
-    - template: azure-pipelines.fireflyci-template.yaml
+    - template: azure-pipelines-fireflyci-template.yml
       parameters:
         version: latest
         command: post-plan
@@ -78,7 +75,11 @@ stages:
         planJSONLogFile: plan_log.jsonl
         planOutputFile: plan_output.json
         planRawLogFile: plan_output_raw.log
-        workspace: azure-terraform
+        workspace: aws-terraform
+    # Keep this step after post-plan, so that a guardrail block also skips the apply and post-apply steps.
+    - script: echo "##vso[task.setvariable variable=planFailed]true"
+      displayName: Terraform Plan and Guardrail Status Check
+      condition: failed()
     - script: terraform apply -auto-approve -json > apply_log.jsonl
       env:
         AWS_ACCESS_KEY_ID: $(AWS.AccessKeyID)
@@ -86,10 +87,10 @@ stages:
       condition: and(eq(variables['apply'], true),ne(variables['planFailed'], 'true'))
       workingDirectory: $(System.DefaultWorkingDirectory)/aws-stag
       displayName: Terraform Apply
-    - template: azure-pipelines.fireflyci-template.yaml
+    - template: azure-pipelines-fireflyci-template.yml
       parameters:
         version: latest
         command: post-apply
         context: aws-stag
         applyLogFile: apply_log.jsonl
-        workspace: azure-terraform
+        workspace: aws-terraform
