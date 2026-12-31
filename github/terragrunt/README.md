@@ -25,13 +25,15 @@
    ```yaml
    - name: Terragrunt Plan
      id: plan
-     run: terragrunt run-all plan -- -json -out=${{ env.PLAN_FILE_NAME }}
+     run: terragrunt run --all -- plan -json -out=${{ env.PLAN_FILE_NAME }}
    ```
+   - Tested with Terragrunt 0.92.1 and 1.2.4, which no longer accept `run-all`. Older versions without `terragrunt run`, such as 0.68, need `terragrunt run-all plan -- -json -out=${{ env.PLAN_FILE_NAME }}`.
 
 5. **Add Firefly Post-Plan Step (per module)**
-   - Copy and update this block for each module:
+   - Copy and update this block for each module. Keep the `if` condition, so that a module blocked by a guardrail doesn't stop the modules after it from being reported. The job still fails, and the apply step doesn't run:
    ```yaml
    - name: Firefly Post Plan - ModuleName
+     if: ${{ !cancelled() && steps.plan.outcome == 'success' }}
      uses: gofireflyio/fireflyci@v0.6.30
      with:
        command: post-plan
@@ -88,4 +90,5 @@
    - Missing credentials → set `FIREFLY_ACCESS_KEY`/`FIREFLY_SECRET_KEY` as GitHub repository secrets
    - `fireflyci` action fails → ensure action version `@v0.5.153` (or latest) is available
    - No logs found → verify Terragrunt Plan/Apply steps succeeded and log files exist in module directories
+   - `unknown command: "run-all"` → your Terragrunt version needs `terragrunt run --all -- <command>`
    - Terragrunt version shows `unknown` → ensure `terragrunt_version` input is defined in workflow

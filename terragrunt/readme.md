@@ -15,13 +15,13 @@
 
 3. **Modify Terragrunt Plan Command**
    ```bash
-   # Instead of regular terragrunt run-all plan
-   terragrunt plan -all --out-dir /tmp/all --json-out-dir /tmp/all
+   # Instead of regular terragrunt run --all -- plan
+   terragrunt run --all --out-dir /tmp/outputs --json-out-dir /tmp/outputs -- plan
    ```
 
 4. **Create and Run Post-Plan Processing Script**
    - Copy the post-plan.sh script into your repository.
-   - Update your pipeline to run the following after the terragrunt plan:
+   - Update your pipeline to run the following from the repository root, after the terragrunt plan. `myproject` is the folder that holds your Terragrunt units:
    ```bash
    chmod +x post-plan.sh
    ./post-plan.sh myproject
@@ -34,7 +34,7 @@
    steps:
      - name: Terragrunt Plan
        run: |
-         terragrunt plan -all --out-dir /tmp/all --json-out-dir /tmp/all --non-interactive
+         terragrunt run --all --non-interactive --out-dir /tmp/outputs --json-out-dir /tmp/outputs -- plan
 
      - name: Firefly Post-Plan
        run: |
@@ -51,7 +51,8 @@
 
 2. **Error Handling**
    - The scripts include basic error handling with `set -euo pipefail`
-   - Failed Firefly submissions for individual projects won't stop the entire process
+   - If a guardrail blocks one project, the other projects are still reported. The script then exits with an error, so the pipeline stops before the apply
+   - The script also exits with an error when it finds no plan files, or when a project could not be sent to Firefly
    - Check the script output for any specific project failures
 
 3. **Environment Variables**

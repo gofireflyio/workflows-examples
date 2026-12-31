@@ -6,7 +6,7 @@ on:
       terragrunt_version:
         required: false
         type: string
-        default: '0.68.0'
+        default: '1.2.4'
         description: 'Terragrunt version to use'
       terraform_version:
         required: false
@@ -55,14 +55,17 @@ jobs:
         uses: gofireflyio/fireflyci/terragrunt@v0.6.3
 
       - name: Initialize Terragrunt
-        run: terragrunt run-all init
+        run: terragrunt run --all -- init
 
       - name: Terragrunt Plan
         id: plan
-        run: terragrunt run-all plan -- -json -out=${{ env.PLAN_FILE_NAME }}
+        run: terragrunt run --all -- plan -json -out=${{ env.PLAN_FILE_NAME }}
           
-      # Repeat the block below for each module
+      # Repeat the block below for each module.
+      # Keep the condition: without it, a module blocked by a guardrail stops the modules after it from being reported.
+      # The job still fails, so the apply step does not run.
       - name: Firefly Post Plan - ModuleName
+        if: ${{ !cancelled() && steps.plan.outcome == 'success' }}
         uses: gofireflyio/fireflyci@v0.6.30
         with:
           command: post-plan
@@ -80,7 +83,7 @@ jobs:
       - name: Terragrunt Apply
         id: apply
         if: inputs.should_apply == true && steps.plan.outcome == 'success'
-        run: terragrunt run-all apply --terragrunt-non-interactive -- -auto-approve -json
+        run: terragrunt run --all --non-interactive -- apply -auto-approve -json
 
      # Repeat the block below for each module
       - name: Firefly Post Apply - ModuleName
