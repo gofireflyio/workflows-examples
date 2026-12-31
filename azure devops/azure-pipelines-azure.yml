@@ -65,15 +65,12 @@ stages:
         ARM_TENANT_ID: $(ARM_TENANT_ID)
       displayName: Terraform Plan
       workingDirectory: $(System.DefaultWorkingDirectory)/azure-stag
-    - script: echo "##vso[task.setvariable variable=planFailed]true"
-      displayName: Terraform Plan Status Check
-      condition: failed()
     - task: DockerInstaller@0
       inputs:
         dockerVersion: 26.0.0
         releaseType: stable
       displayName: Install Docker
-    - template: azure-pipelines.fireflyci-template.yaml
+    - template: azure-pipelines-fireflyci-template.yml
       parameters:
         version: latest
         command: post-plan
@@ -83,6 +80,10 @@ stages:
         planOutputFile: plan_output.json
         planRawLogFile: plan_output_raw.log
         workspace: azure-terraform
+    # Keep this step after post-plan, so that a guardrail block also skips the apply and post-apply steps.
+    - script: echo "##vso[task.setvariable variable=planFailed]true"
+      displayName: Terraform Plan and Guardrail Status Check
+      condition: failed()
     - script: terraform apply -auto-approve -json > apply_log.jsonl
       env:
         ARM_CLIENT_ID: $(ARM_CLIENT_ID)
@@ -92,7 +93,7 @@ stages:
       condition: and(eq(variables['apply'], true),ne(variables['planFailed'], 'true'))
       workingDirectory: $(System.DefaultWorkingDirectory)/azure-stag
       displayName: Terraform Apply
-    - template: azure-pipelines.fireflyci-template.yaml
+    - template: azure-pipelines-fireflyci-template.yml
       parameters:
         version: latest
         command: post-apply
