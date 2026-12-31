@@ -52,6 +52,7 @@
 2. **Error Handling**
    - The scripts include basic error handling with `set -euo pipefail`
    - If a guardrail blocks one project, the other projects are still reported. The script then exits with an error, so the pipeline stops before the apply
+   - The script also exits with an error when it finds no plan files, or when a project could not be sent to Firefly
    - Check the script output for any specific project failures
 
 3. **Environment Variables**

@@ -76,9 +76,6 @@ stages:
         ARM_TENANT_ID: $(ARM_TENANT_ID)
       displayName: Terragrunt Plan
       workingDirectory: $(System.DefaultWorkingDirectory)/azure-stag
-    - script: echo "##vso[task.setvariable variable=planFailed]true"
-      displayName: Terragrunt Plan Status Check
-      condition: failed()
     - script: |
         chmod +x post-plan.sh
         ./post-plan.sh azure-stag
@@ -97,7 +94,7 @@ stages:
         ARM_CLIENT_SECRET: $(ARM_CLIENT_SECRET)
         ARM_SUBSCRIPTION_ID: $(ARM_SUBSCRIPTION_ID)
         ARM_TENANT_ID: $(ARM_TENANT_ID)
-      # Keep succeeded(): without it, the apply runs even when a guardrail blocked the plan.
-      condition: and(succeeded(), eq(variables['apply'], true), ne(variables['planFailed'], 'true'))
+      # Keep succeeded(): without it, the apply runs even when the plan failed or a guardrail blocked it.
+      condition: and(succeeded(), eq(variables['apply'], true))
       workingDirectory: $(System.DefaultWorkingDirectory)/azure-stag
       displayName: Terragrunt Apply
