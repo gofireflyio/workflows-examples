@@ -50,13 +50,13 @@ stages:
       displayName: Install Terraform
     - script: |
         # Install Terragrunt
-        curl -Lo terragrunt https://github.com/gruntwork-io/terragrunt/releases/latest/download/terragrunt_linux_amd64
+        curl -Lo terragrunt https://github.com/gruntwork-io/terragrunt/releases/download/v1.2.4/terragrunt_linux_amd64
         chmod +x terragrunt
         sudo mv terragrunt /usr/local/bin/
         terragrunt --version
       displayName: Install Terragrunt
     - script: |
-        terragrunt run-all init --terragrunt-non-interactive
+        terragrunt run --all --non-interactive -- init
       env:
         ARM_CLIENT_ID: $(ARM_CLIENT_ID)
         ARM_CLIENT_SECRET: $(ARM_CLIENT_SECRET)
@@ -65,10 +65,10 @@ stages:
       displayName: Terragrunt Init
       workingDirectory: $(System.DefaultWorkingDirectory)/azure-stag
     - script: |
-        terragrunt run-all plan \
-          --terragrunt-out-dir /tmp/outputs \
-          --terragrunt-json-out /tmp/outputs \
-          --terragrunt-non-interactive
+        terragrunt run --all --non-interactive \
+          --out-dir /tmp/outputs \
+          --json-out-dir /tmp/outputs \
+          -- plan
       env:
         ARM_CLIENT_ID: $(ARM_CLIENT_ID)
         ARM_CLIENT_SECRET: $(ARM_CLIENT_SECRET)
@@ -89,14 +89,15 @@ stages:
       workingDirectory: $(System.DefaultWorkingDirectory)
       condition: always()
     - script: |
-        terragrunt run-all apply \
-          --terragrunt-out-dir /tmp/outputs \
-          --terragrunt-non-interactive
+        terragrunt run --all --non-interactive \
+          --out-dir /tmp/outputs \
+          -- apply
       env:
         ARM_CLIENT_ID: $(ARM_CLIENT_ID)
         ARM_CLIENT_SECRET: $(ARM_CLIENT_SECRET)
         ARM_SUBSCRIPTION_ID: $(ARM_SUBSCRIPTION_ID)
         ARM_TENANT_ID: $(ARM_TENANT_ID)
-      condition: and(eq(variables['apply'], true),ne(variables['planFailed'], 'true'))
+      # Keep succeeded(): without it, the apply runs even when a guardrail blocked the plan.
+      condition: and(succeeded(), eq(variables['apply'], true), ne(variables['planFailed'], 'true'))
       workingDirectory: $(System.DefaultWorkingDirectory)/azure-stag
       displayName: Terragrunt Apply
